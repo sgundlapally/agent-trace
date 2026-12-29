@@ -1,0 +1,9 @@
+# Captured traces contain prompts and source code. Never commit them.
+.data/
+.cursor/
+__pycache__/
+*.pyc
+.DS_Store
+live-run/
+# Personal study notes.
+docs/LEARNING.md
