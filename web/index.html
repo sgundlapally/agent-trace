@@ -3,16 +3,33 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Relay</title>
+  <title>A-Proof</title>
   <link rel="stylesheet" href="/style.css">
   <script src="/app.js" defer></script>
 </head>
 <body>
   <header>
-    <a href="#" class="brand">Relay</a>
-    <button id="refresh" type="button">Refresh</button>
+    <a href="#" class="brand">A-Proof</a>
+    <nav aria-label="Views">
+      <a href="#">Applications</a>
+      <a href="#fleet">Fleet</a>
+      <a href="#alerts">Alerts</a>
+      <a href="#costs">Costs</a>
+      <a href="#audit">Audit</a>
+      <a href="#dependencies">Dependencies</a>
+      <a href="/trace.html">Live trace</a>
+    </nav>
+    <form id="signin" class="signin">
+      <input name="name" placeholder="Your name" aria-label="Your name" required>
+      <select name="role" aria-label="Role">
+        <option value="reviewer">Reviewer</option>
+        <option value="release_manager">Release manager</option>
+      </select>
+      <button type="submit" class="secondary">Sign in</button>
+      <span id="who" class="muted small"></span>
+    </form>
   </header>
-  <p id="demo" class="notice" hidden>Synthetic demo data. These work items, agents, and approvals were made up to illustrate the product.</p>
+  <p class="notice">Local control plane. Prototype applications use synthetic data. Northwind Pricing is the recorded SHOP-201 run. The public demo is unchanged.</p>
   <main id="app">Loading…</main>
 </body>
 </html>

@@ -2,6 +2,8 @@
 
 Why Relay works the way it does. The exact rules are in [architecture.md](architecture.md).
 
+The design for running many agents across many applications, covering the fleet view, alerting, intervention, cost and audit, and dependencies, is in [fleet-architecture.md](fleet-architecture.md). That control plane now runs locally. The public site is unchanged.
+
 ## From one agent run to a work item
 
 The first version showed a single coding session. It worked, but viewers couldn't see the lifecycle in it. The unit of the product changed from an **agent run** to a **work item**: one requirement followed across every agent that touched it.

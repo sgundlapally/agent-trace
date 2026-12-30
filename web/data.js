@@ -1,0 +1,191 @@
+// Synthetic data for the A-Proof prototype. Nothing here came from a real system.
+// Evidence states: pass, fail, warn, running, pending. Agent states: done, failed, running, waiting.
+window.RELAY = {
+  asOf: "Dec 29, 2026, 9:30 PM CT",
+  apps: [
+    {
+      id: "storefront", name: "Northwind Storefront", kind: "Customer web app",
+      summary: "Product pages, cart, and checkout for Northwind retail customers.",
+      health: "healthy", healthNote: "All SLOs met over the last 30 days",
+      release: {
+        ticket: "SHOP-214", title: "Guest checkout with saved addresses",
+        requirement: "Guests can check out without an account and reuse a saved address after signing in. Checkout must finish in under 2 seconds at the 95th percentile.",
+        design: "docs/design/SHOP-214-guest-checkout.md, approved by the storefront tech lead on Dec 28.",
+        environments: [
+          { name: "Dev", version: "v2.14.0-rc.3", state: "pass", at: "Dec 29, 4:12 PM", note: "Promoted automatically after build and unit tests passed" },
+          { name: "Staging", version: "v2.14.0-rc.3", state: "pass", at: "Dec 29, 6:48 PM", note: "Promoted automatically after integration, security, and performance checks passed" },
+          { name: "Production", version: "v2.13.2", state: "pending", at: "Waiting for UAT", note: "Promotion requires a human decision" },
+        ],
+        uat: {
+          state: "ready",
+          demo: {
+            title: "SHOP-214 staging demo · recorded by the test agent · 1 min 48 s",
+            scenes: [
+              { t: "0:00", url: "staging.northwind.example/cart", title: "Cart · 2 items · $48.00", lines: ["Wireless mouse ×1", "USB-C cable ×1", "Checkout"], caption: "A shopper starts checkout with a full cart." },
+              { t: "0:14", url: "staging.northwind.example/checkout", title: "Checkout", lines: ["Sign in", "Continue as guest"], caption: "Checkout offers guest checkout without an account." },
+              { t: "0:29", url: "staging.northwind.example/checkout/guest", title: "Guest checkout", lines: ["Email: guest@example.com", "Address: 14 Oak Street", "Delivery: Standard"], caption: "The guest enters contact and delivery details." },
+              { t: "0:47", url: "staging.northwind.example/checkout/guest", title: "Payment", lines: ["✕ Card declined", "Cart kept: 2 items", "Try another card"], caption: "A declined card returns the shopper to checkout with the cart intact." },
+              { t: "1:05", url: "staging.northwind.example/order/NW-58213", title: "Order confirmed", lines: ["✓ Order NW-58213", "Deliver to: 14 Oak Street", "Checkout step took 1.3 s"], caption: "The order completes and shows the delivery address." },
+              { t: "1:22", url: "staging.northwind.example/checkout", title: "Signed-in checkout", lines: ["Saved addresses: 14 Oak Street", "Use this address", "☐ Save this address"], caption: "After signing in, the shopper reuses the saved address." },
+              { t: "1:40", url: "staging.northwind.example/account", title: "Another account", lines: ["Signed in as second test shopper", "✓ Saved addresses: none", "✓ Direct link to the first shopper's address: access denied"], caption: "A different account cannot see the first shopper's saved address." }
+            ]
+          },
+          sandbox: { url: "staging.northwind.example/checkout", hint: "Try: continue as guest, pay (the first payment is declined on purpose), then sign in, save an address, and reuse it." },
+          criteria: [
+            { id: "guest", text: "A shopper can complete checkout without creating an account.", scene: 4 },
+            { id: "reuse", text: "A signed-in shopper can reuse a saved address.", scene: 5 },
+            { id: "save", text: "A new address entered at checkout can be saved.", scene: 5 },
+            { id: "private", text: "Saved addresses are visible only to the account owner.", scene: 6, manual: true },
+            { id: "payment", text: "A failed payment returns the shopper to checkout with the cart intact.", scene: 3 },
+            { id: "speed", text: "Checkout completes in under 2 seconds at the 95th percentile.", scene: 4, manual: true }
+          ],
+          evidence: [
+            { group: "Unit tests", source: "GitHub Actions · unittest", result: "pass", detail: "412 of 412 passed", at: "Dec 29, 4:05 PM" },
+            { group: "Integration tests", source: "Staging test suite", result: "pass", detail: "86 of 86 passed, including guest checkout and saved addresses", at: "Dec 29, 6:31 PM" },
+            { group: "Security scan", source: "Snyk dependency scan", result: "pass", detail: "0 critical, 0 high, 2 low (accepted)", at: "Dec 29, 6:40 PM" },
+            { group: "Code quality", source: "SonarQube quality gate", result: "pass", detail: "Gate passed · 0 new bugs · 0.4% duplicated lines", at: "Dec 29, 6:41 PM" },
+            { group: "Performance test", source: "k6 load test on staging", result: "pass", detail: "Checkout p95 1.42 s (target under 2.0 s) at 300 requests/s", at: "Dec 29, 6:46 PM" },
+            { group: "SLO compliance", source: "Staging monitoring, 2-hour soak", result: "pass", detail: "Availability 99.97% (target 99.9%) · error rate 0.08%", at: "Dec 29, 8:50 PM" },
+          ],
+        },
+      },
+      agents: [
+        { id: "req", name: "Requirements agent", role: "requirements", ticket: "SHOP-214", state: "done", health: "healthy",
+          task: "Write acceptance criteria for guest checkout", started: "Dec 28, 9:10 AM", duration: "6 min",
+          contributions: [{ kind: "Added", target: "docs/requirements/SHOP-214.md", detail: "7 acceptance criteria, including the 2-second checkout target" }],
+          evidence: [{ group: "Review", source: "Product owner", result: "pass", detail: "Criteria accepted", at: "Dec 28, 11:02 AM" }] },
+        { id: "design", name: "Design agent", role: "design", ticket: "SHOP-214", state: "done", health: "healthy",
+          task: "Design the guest checkout flow", started: "Dec 28, 1:15 PM", duration: "14 min",
+          contributions: [{ kind: "Added", target: "docs/design/SHOP-214-guest-checkout.md", detail: "Flow diagram, address storage, and API changes" }],
+          evidence: [{ group: "Review", source: "Storefront tech lead", result: "pass", detail: "Design approved", at: "Dec 28, 3:40 PM" }] },
+        { id: "build", name: "Coding agent", role: "build", ticket: "SHOP-214", state: "done", health: "healthy",
+          task: "Implement guest checkout and saved addresses", started: "Dec 29, 2:30 PM", duration: "38 min",
+          contributions: [
+            { kind: "Changed", target: "src/checkout/GuestCheckout.tsx", detail: "+212 −18 lines" },
+            { kind: "Changed", target: "src/api/addresses.ts", detail: "+64 −5 lines" },
+            { kind: "Added", target: "src/checkout/guest-checkout.test.tsx", detail: "11 new unit tests" }],
+          evidence: [
+            { group: "Unit tests", source: "GitHub Actions · unittest", result: "pass", detail: "412 of 412 passed", at: "Dec 29, 4:05 PM" },
+            { group: "Code quality", source: "SonarQube quality gate", result: "pass", detail: "0 new issues on changed code", at: "Dec 29, 4:07 PM" }] },
+        { id: "test", name: "Test agent", role: "test", ticket: "SHOP-214", state: "done", health: "healthy",
+          task: "Add integration tests for guest checkout", started: "Dec 29, 4:20 PM", duration: "22 min",
+          contributions: [{ kind: "Added", target: "tests/integration/guest_checkout.spec.ts", detail: "9 scenarios, including an expired saved address" }],
+          evidence: [{ group: "Integration tests", source: "Staging test suite", result: "pass", detail: "86 of 86 passed", at: "Dec 29, 6:31 PM" }] },
+        { id: "sec", name: "Security agent", role: "security", ticket: "SHOP-214", state: "done", health: "healthy",
+          task: "Scan dependencies and review address handling", started: "Dec 29, 6:35 PM", duration: "9 min",
+          contributions: [{ kind: "Reported", target: "security/SHOP-214-scan.json", detail: "No code changes. 2 low findings recorded" }],
+          evidence: [
+            { group: "Security scan", source: "Snyk dependency scan", result: "pass", detail: "0 critical, 0 high, 2 low", at: "Dec 29, 6:40 PM" },
+            { group: "Security review", source: "Security agent review", result: "pass", detail: "Saved addresses are only returned to the signed-in owner", at: "Dec 29, 6:43 PM" }] },
+        { id: "perf", name: "Performance agent", role: "performance", ticket: "SHOP-214", state: "done", health: "healthy",
+          task: "Load test checkout on staging", started: "Dec 29, 6:44 PM", duration: "12 min",
+          contributions: [{ kind: "Added", target: "perf/checkout-load.js", detail: "k6 script for 300 requests/s" }],
+          evidence: [
+            { group: "Performance test", source: "k6 load test on staging", result: "pass", detail: "p95 1.42 s (target under 2.0 s)", at: "Dec 29, 6:46 PM" },
+            { group: "SLO compliance", source: "Staging monitoring", result: "pass", detail: "Availability 99.97% · error rate 0.08%", at: "Dec 29, 8:50 PM" }] },
+      ],
+    },
+    {
+      id: "ledger", name: "Harbor Ledger API", kind: "Payments service",
+      summary: "Records charges, refunds, and account balances for every Northwind order.",
+      health: "degraded", healthNote: "Refund latency above its SLO since Dec 29, 7:10 PM",
+      release: {
+        ticket: "PAY-88", title: "Idempotent refund requests",
+        requirement: "Retrying a refund request with the same idempotency key must never refund twice. Refund p95 latency must stay under 800 ms.",
+        design: "docs/design/PAY-88-idempotent-refunds.md, approved on Dec 27.",
+        environments: [
+          { name: "Dev", version: "v5.2.0-rc.1", state: "pass", at: "Dec 29, 5:02 PM", note: "Promoted automatically after build and unit tests passed" },
+          { name: "Staging", version: "v5.1.4", state: "fail", at: "Dec 29, 7:10 PM", note: "Promotion stopped: performance test failed" },
+          { name: "Production", version: "v5.1.4", state: "pending", at: "Not reached", note: "Promotion requires a human decision" },
+        ],
+        uat: {
+          state: "blocked",
+          evidence: [
+            { group: "Unit tests", source: "GitHub Actions · pytest", result: "pass", detail: "1,208 of 1,208 passed", at: "Dec 29, 4:58 PM" },
+            { group: "Integration tests", source: "Staging test suite", result: "pass", detail: "143 of 143 passed", at: "Dec 29, 6:55 PM" },
+            { group: "Security scan", source: "Snyk dependency scan", result: "pass", detail: "0 critical, 0 high", at: "Dec 29, 6:58 PM" },
+            { group: "Code quality", source: "SonarQube quality gate", result: "warn", detail: "Gate passed with 3 new minor code smells", at: "Dec 29, 6:59 PM" },
+            { group: "Performance test", source: "k6 load test on staging", result: "fail", detail: "Refund p95 1.36 s (target under 0.8 s) at 150 requests/s", at: "Dec 29, 7:10 PM" },
+            { group: "SLO compliance", source: "Staging monitoring", result: "fail", detail: "Refund latency SLO missed for 40 minutes", at: "Dec 29, 7:50 PM" },
+          ],
+        },
+      },
+      agents: [
+        { id: "build", name: "Coding agent", role: "build", ticket: "PAY-88", state: "done", health: "degraded",
+          task: "Make refund requests idempotent", started: "Dec 29, 3:40 PM", duration: "51 min",
+          contributions: [
+            { kind: "Changed", target: "ledger/refunds.py", detail: "+140 −22 lines" },
+            { kind: "Added", target: "ledger/idempotency.py", detail: "Stores idempotency keys for 24 hours" }],
+          evidence: [{ group: "Unit tests", source: "GitHub Actions · pytest", result: "pass", detail: "1,208 of 1,208 passed", at: "Dec 29, 4:58 PM" }] },
+        { id: "test", name: "Test agent", role: "test", ticket: "PAY-88", state: "done", health: "healthy",
+          task: "Test duplicate refund retries", started: "Dec 29, 5:10 PM", duration: "27 min",
+          contributions: [{ kind: "Added", target: "tests/test_refund_retries.py", detail: "14 tests, including concurrent retries" }],
+          evidence: [{ group: "Integration tests", source: "Staging test suite", result: "pass", detail: "143 of 143 passed", at: "Dec 29, 6:55 PM" }] },
+        { id: "sec", name: "Security agent", role: "security", ticket: "PAY-88", state: "done", health: "healthy",
+          task: "Scan dependencies and review refund authorization", started: "Dec 29, 6:56 PM", duration: "8 min",
+          contributions: [{ kind: "Reported", target: "security/PAY-88-scan.json", detail: "No code changes" }],
+          evidence: [{ group: "Security scan", source: "Snyk dependency scan", result: "pass", detail: "0 critical, 0 high", at: "Dec 29, 6:58 PM" }] },
+        { id: "perf", name: "Performance agent", role: "performance", ticket: "PAY-88", state: "failed", health: "degraded",
+          task: "Load test refunds on staging", started: "Dec 29, 7:00 PM", duration: "10 min",
+          contributions: [{ kind: "Reported", target: "perf/PAY-88-results.json", detail: "Found a database lookup on every retry" }],
+          evidence: [
+            { group: "Performance test", source: "k6 load test on staging", result: "fail", detail: "Refund p95 1.36 s (target under 0.8 s)", at: "Dec 29, 7:10 PM" },
+            { group: "SLO compliance", source: "Staging monitoring", result: "fail", detail: "Refund latency SLO missed", at: "Dec 29, 7:50 PM" }] },
+        { id: "fix", name: "Coding agent", role: "build", ticket: "PAY-88", state: "running", health: "unknown",
+          task: "Rework: cache idempotency lookups to meet the latency target", started: "Dec 29, 8:05 PM", duration: "in progress",
+          contributions: [{ kind: "Changing", target: "ledger/idempotency.py", detail: "Work in progress" }],
+          evidence: [{ group: "Unit tests", source: "GitHub Actions · pytest", result: "running", detail: "Running on the latest change", at: "Dec 29, 9:24 PM" }] },
+      ],
+    },
+    {
+      id: "clinic", name: "Lumen Clinic Portal", kind: "Patient-facing clinical app",
+      summary: "Lets patients of the fictional Lumen Clinic book visits, view results, and message their care team.",
+      health: "healthy", healthNote: "All SLOs met over the last 30 days",
+      release: {
+        ticket: "CARE-37", title: "Online appointment booking",
+        requirement: "Patients can book, reschedule, and cancel visits online. A slot can never be double-booked. The booking page must load in under 3 seconds.",
+        design: "docs/design/CARE-37-online-booking.md, approved by the clinical product owner on Dec 22.",
+        environments: [
+          { name: "Dev", version: "v3.4.0", state: "pass", at: "Dec 23, 10:15 AM", note: "Promoted automatically" },
+          { name: "Staging", version: "v3.4.0", state: "pass", at: "Dec 23, 1:30 PM", note: "Promoted automatically" },
+          { name: "Production", version: "v3.4.0", state: "pass", at: "Dec 23, 3:05 PM", note: "Promoted after UAT approval" },
+        ],
+        uat: {
+          state: "approved", approver: "Dana R., Clinic operations lead", decidedAt: "Dec 23, 3:02 PM",
+          signoff: "Watched the 2 min 10 s staging demo and booked, rescheduled, and cancelled a visit on staging. 5 of 5 criteria verified.",
+          comment: "Booked, moved, and cancelled a test visit. Confirmation messages arrived each time.",
+          evidence: [
+            { group: "Unit tests", source: "GitHub Actions · vitest", result: "pass", detail: "341 of 341 passed", at: "Dec 23, 10:02 AM" },
+            { group: "Integration tests", source: "Staging test suite", result: "pass", detail: "64 of 64 passed, including two patients booking the same slot", at: "Dec 23, 1:12 PM" },
+            { group: "Security scan", source: "Snyk dependency scan", result: "pass", detail: "0 critical, 0 high", at: "Dec 23, 1:18 PM" },
+            { group: "Code quality", source: "SonarQube quality gate", result: "pass", detail: "Gate passed · 0 new bugs", at: "Dec 23, 1:19 PM" },
+            { group: "Performance test", source: "Lighthouse on staging", result: "pass", detail: "Booking page load 1.8 s (target under 3.0 s)", at: "Dec 23, 1:25 PM" },
+            { group: "SLO compliance", source: "Staging monitoring, 24-hour soak", result: "pass", detail: "Availability 99.96% · error rate 0.03%", at: "Dec 23, 2:50 PM" },
+          ],
+        },
+      },
+      agents: [
+        { id: "build", name: "Coding agent", role: "build", ticket: "CARE-37", state: "done", health: "healthy",
+          task: "Build online booking, rescheduling, and cancellation", started: "Dec 22, 2:00 PM", duration: "47 min",
+          contributions: [
+            { kind: "Added", target: "src/booking/BookVisit.tsx", detail: "+204 lines" },
+            { kind: "Changed", target: "src/api/slots.ts", detail: "+58 −9 lines, slot locking" }],
+          evidence: [{ group: "Unit tests", source: "GitHub Actions · vitest", result: "pass", detail: "341 of 341 passed", at: "Dec 23, 10:02 AM" }] },
+        { id: "test", name: "Test agent", role: "test", ticket: "CARE-37", state: "done", health: "healthy",
+          task: "Test booking, double-booking, and cancellation", started: "Dec 23, 9:30 AM", duration: "26 min",
+          contributions: [{ kind: "Added", target: "tests/booking.spec.ts", detail: "10 scenarios" }],
+          evidence: [{ group: "Integration tests", source: "Staging test suite", result: "pass", detail: "64 of 64 passed", at: "Dec 23, 1:12 PM" }] },
+        { id: "sec", name: "Security agent", role: "security", ticket: "CARE-37", state: "done", health: "healthy",
+          task: "Check that patients can only see their own visits", started: "Dec 23, 1:14 PM", duration: "6 min",
+          contributions: [{ kind: "Reported", target: "security/CARE-37-scan.json", detail: "No code changes" }],
+          evidence: [
+            { group: "Security scan", source: "Snyk dependency scan", result: "pass", detail: "0 critical, 0 high", at: "Dec 23, 1:18 PM" },
+            { group: "Access review", source: "Security agent review", result: "pass", detail: "Visit details are only returned to the patient who booked them", at: "Dec 23, 1:20 PM" }] },
+        { id: "perf", name: "Performance agent", role: "performance", ticket: "CARE-37", state: "done", health: "healthy",
+          task: "Measure booking page load time", started: "Dec 23, 1:21 PM", duration: "7 min",
+          contributions: [{ kind: "Reported", target: "perf/CARE-37-lighthouse.json", detail: "No code changes" }],
+          evidence: [{ group: "Performance test", source: "Lighthouse on staging", result: "pass", detail: "Load 1.8 s (target under 3.0 s)", at: "Dec 23, 1:25 PM" }] },
+      ],
+    },
+  ],
+};

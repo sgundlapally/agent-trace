@@ -9,7 +9,9 @@ from pathlib import Path
 
 from . import github
 from . import publish
+from .fleet_store import FleetStore
 from .pipeline import sync
+from .seed import load_demo
 from .server import make_server
 from .store import SQLiteStore
 
@@ -86,6 +88,7 @@ def main(argv=None):
     for name, text in [("install", "start recording a repo"), ("uninstall", "stop recording a repo")]:
         sub.add_parser(name, help=text).add_argument("repo")
     sub.add_parser("github", help="look up pull request acceptance")
+    sub.add_parser("collect", help="send buffered events to the local ingest API")
     cmd = sub.add_parser("prepare", help="clean a log for the hosted site")
     cmd.add_argument("logs", nargs="*", help="log files (default: your captured runs)")
     cmd.add_argument("--demo", action="store_true", help="use the sample runs")
@@ -107,6 +110,11 @@ def main(argv=None):
         return print(f"{verb} agent runs in {args.repo}")
     if args.cmd == "github":
         return sync_github(load(False)[1])
+    if args.cmd == "collect":
+        from .collector import drain
+        buffer = DATA / "buffer.jsonl"
+        print(drain(buffer, "http://127.0.0.1:8765/api/ingest"))
+        return
     if args.cmd in ("prepare", "publish"):
         try:
             if args.cmd == "publish":
@@ -138,7 +146,10 @@ def main(argv=None):
             with lock:
                 sync(logs, store)
 
-        server = make_server(store, args.port, refresh, args.demo)
+        fleet = FleetStore(DATA / ("fleet-demo.db" if args.demo else "fleet.db"))
+        if args.demo or not fleet.list_apps():
+            load_demo(fleet)
+        server = make_server(store, args.port, refresh, args.demo, fleet)
         print(f"Viewer running at http://127.0.0.1:{args.port}  (Ctrl+C to stop)", flush=True)
         try:
             server.serve_forever()

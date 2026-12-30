@@ -2,7 +2,7 @@
 
 import re
 
-ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+ID = re.compile(r"^[A-Za-z0-9_.:-]{1,80}$")
 
 
 def route(store, path, demo=False, refresh=None):

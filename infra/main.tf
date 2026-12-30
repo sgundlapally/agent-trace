@@ -39,6 +39,11 @@ locals {
   site_files = {
     "index.html" = "text/html; charset=utf-8"
     "app.js"     = "text/javascript; charset=utf-8"
+    "data.js"    = "text/javascript; charset=utf-8"
+    "trace.html" = "text/html; charset=utf-8"
+    "trace.js"   = "text/javascript; charset=utf-8"
+    "traces.js"  = "text/javascript; charset=utf-8"
+    "trace.css"  = "text/css; charset=utf-8"
     "style.css"  = "text/css; charset=utf-8"
   }
 }

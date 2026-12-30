@@ -84,7 +84,11 @@ def main(argv):
         log_path = Path(argv[1])
         roots = payload.get("workspace_roots") or []
         repo = os.environ.get("CURSOR_PROJECT_DIR") or (roots[0] if roots else os.getcwd())
-        append(log_path, build_record(payload, repo))
+        record = build_record(payload, repo)
+        append(log_path, record)
+        buffer = os.environ.get("AGENT_TRACE_BUFFER")
+        if buffer:
+            append(Path(buffer), record)
     except Exception:
         pass  # fail open
     print(json.dumps(reply_for(event)))
