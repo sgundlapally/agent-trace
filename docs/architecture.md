@@ -29,7 +29,7 @@ flowchart LR
 | Stack | Python standard library, SQLite, plain JavaScript | Nothing to install. |
 | Source of truth | Append-only JSONL | The database is rebuilt on refresh, so new rules apply to old runs. |
 | Decisions | Fixed rules | Repeatable and testable. |
-| Storage access | `TraceStore` interface | A cloud store can replace SQLite later. |
+| Storage access | `TraceStore` interface | DynamoDB replaces SQLite in the [hosted demo](aws.md). |
 
 ## 3. Capture
 
@@ -84,7 +84,7 @@ Time to acceptance runs from the first run's start to the first approval on any 
 
 ## 9. API
 
-`GET /api/items`, `/api/items/{id}`, `/api/runs`, `/api/runs/{id}`. Read-only and bound to `127.0.0.1`.
+`GET /api/items`, `/api/items/{id}`, `/api/runs`, `/api/runs/{id}`. Read-only. The local server is bound to `127.0.0.1`.
 
 ## 10. Privacy
 

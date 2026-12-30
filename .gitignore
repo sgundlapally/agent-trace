@@ -5,5 +5,12 @@ __pycache__/
 *.pyc
 .DS_Store
 live-run/
+# Terraform state and local settings can hold account details.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfplan
+infra/.build/
 # Personal study notes.
 docs/LEARNING.md

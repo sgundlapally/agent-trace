@@ -8,6 +8,7 @@ import threading
 from pathlib import Path
 
 from . import github
+from . import publish
 from .pipeline import sync
 from .server import make_server
 from .store import SQLiteStore
@@ -16,6 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / ".data"
 EVENTS = DATA / "events.jsonl"
 APPROVALS = DATA / "approvals.jsonl"
+UPLOAD = DATA / "upload" / "traces.jsonl"
 DEMO = ROOT / "fixtures" / "demo.jsonl"
 CAPTURE = Path(__file__).resolve().parent / "capture.py"
 HOOK_EVENTS = ["beforeSubmitPrompt", "postToolUse", "postToolUseFailure",
@@ -84,6 +86,12 @@ def main(argv=None):
     for name, text in [("install", "start recording a repo"), ("uninstall", "stop recording a repo")]:
         sub.add_parser(name, help=text).add_argument("repo")
     sub.add_parser("github", help="look up pull request acceptance")
+    cmd = sub.add_parser("prepare", help="clean a log for the hosted site")
+    cmd.add_argument("logs", nargs="*", help="log files (default: your captured runs)")
+    cmd.add_argument("--demo", action="store_true", help="use the sample runs")
+    cmd = sub.add_parser("publish", help="upload the prepared log to AWS")
+    cmd.add_argument("--bucket", required=True)
+    cmd.add_argument("--confirm-public", action="store_true", help="you have reviewed the file")
     for name, text in [("list", "print work items and their runs"), ("serve", "open the viewer"), ("export", "save one run as JSON")]:
         cmd = sub.add_parser(name, help=text)
         cmd.add_argument("--demo", action="store_true", help="use the sample runs")
@@ -99,6 +107,18 @@ def main(argv=None):
         return print(f"{verb} agent runs in {args.repo}")
     if args.cmd == "github":
         return sync_github(load(False)[1])
+    if args.cmd in ("prepare", "publish"):
+        try:
+            if args.cmd == "publish":
+                publish.publish(UPLOAD, args.bucket, args.confirm_public)
+                return print("Uploaded. The site updates within about a minute.")
+            logs = [DEMO] if args.demo else args.logs or [p for p in (EVENTS, APPROVALS) if p.exists()]
+            runs, items = publish.prepare(logs, UPLOAD, args.demo)
+        except (ValueError, OSError) as error:
+            sys.exit(str(error))
+        for item in items:
+            print(f"{item.status:<16} {item.key or '-':<10} {item.title}")
+        return print(f"Prepared {len(runs)} runs in {UPLOAD}")
 
     store, _, logs = load(args.demo)
     if args.cmd == "list":

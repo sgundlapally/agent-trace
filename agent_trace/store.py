@@ -1,8 +1,7 @@
 """Step 4: save analyzed runs and work items.
 
-The rest of the app only calls the methods on TraceStore. Moving to AWS
-later means writing a second class with the same methods (for example one
-backed by DynamoDB) and leaving everything else alone.
+The rest of the app only calls the methods on TraceStore. SQLiteStore serves
+the local app and DynamoStore (dynamo_store.py) serves the hosted one.
 """
 
 import json

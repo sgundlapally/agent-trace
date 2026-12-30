@@ -1,6 +1,6 @@
 # Design notes
 
-Why Agent Trace works the way it does. The exact rules are in [architecture.md](architecture.md).
+Why Relay works the way it does. The exact rules are in [architecture.md](architecture.md).
 
 ## From one agent run to a work item
 
@@ -25,7 +25,7 @@ An adapter translates Grok Build events into `Run` and `Step` records. Everythin
 
 ## Storage
 
-The raw log is the source of truth, and the database is rebuilt from it. When a rule changes, earlier runs get the new verdict. Rebuilding everything suits a local tool. At larger volumes, only new events would be processed. Storage sits behind a `TraceStore` interface so another database can replace SQLite.
+The raw log is the source of truth, and the database is rebuilt from it. When a rule changes, earlier runs get the new verdict. Rebuilding everything suits a local tool. At larger volumes, only new events would be processed. Storage sits behind a `TraceStore` interface, which let the [hosted demo](aws.md) use DynamoDB without changing the rules.
 
 ## The metric
 

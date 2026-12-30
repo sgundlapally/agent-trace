@@ -23,7 +23,7 @@ The MVP is a developer-facing demo. The long-term direction is AgentOps, includi
 - More than one agent platform
 - Jira, CI, or deployment integrations
 - Team collaboration, comments, and sharing
-- Authentication, multi-tenancy, and cloud hosting
+- Authentication, multi-tenancy, and hosting for real teams (an optional public demo is described in `aws.md`)
 - Alerting and compliance reports
 
 ## 4. Core data model

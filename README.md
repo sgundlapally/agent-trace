@@ -1,8 +1,10 @@
-# Agent Trace
+# Relay
 
 Follow a requirement through the AI agents that work on it, from requirements to release. See whether the work succeeded, where it got stuck, and what each agent did.
 
-![Agent Trace showing work items across lifecycle stages](docs/screenshot.png)
+**Live demo:** [relay.saigundlapally.com](https://relay.saigundlapally.com). It shows a real run in which four agents took one ticket through requirements, build, test, and review.
+
+![Relay showing work items across lifecycle stages](docs/screenshot.png)
 
 Read the [scope](docs/scope.md), [architecture](docs/architecture.md), and [design notes](docs/design-notes.md).
 
@@ -33,6 +35,10 @@ Set `GITHUB_TOKEN` to a read-only token for private repos. Stop recording with `
 
 `sample_project/` has a small bug you can ask an agent to fix. Have the agent run `unittest` or `pytest` so a Build run can be marked as succeeded.
 
+## Host a demo on AWS
+
+An optional hosted version uses S3, Lambda, DynamoDB, API Gateway, and CloudFront, defined in Terraform. It has been tested locally and not yet deployed. See [docs/aws.md](docs/aws.md).
+
 ## How it works
 
 | Part | File | Job |
@@ -45,7 +51,8 @@ Set `GITHUB_TOKEN` to a read-only token for private repos. Stop recording with `
 | Link | `agent_trace/linking.py` | Groups runs into work items |
 | Roll up | `agent_trace/rollup.py` | Decides work item status and handoffs |
 | Store | `agent_trace/store.py` | Saves results in SQLite behind an interface |
-| Serve | `agent_trace/server.py`, `web/` | Local API and viewer |
+| Serve | `agent_trace/api.py`, `agent_trace/server.py`, `web/` | API routes, local server, and viewer |
+| Host | `agent_trace/cloud.py`, `dynamo_store.py`, `publish.py`, `infra/` | Optional AWS deployment |
 
 Run the tests with `python3 -m unittest discover -s tests`. See `docs/architecture.md` for the rules.
 

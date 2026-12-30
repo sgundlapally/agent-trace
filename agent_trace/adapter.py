@@ -17,13 +17,17 @@ from .redact import redact
 def read_log(path):
     """Yield (source_ref, record). A damaged line is skipped."""
     with open(path) as f:
-        for number, line in enumerate(f, 1):
-            try:
-                record = json.loads(line)
-                record["payload"]["hook_event_name"], record["captured_at"]
-            except (ValueError, KeyError, TypeError):
-                continue
-            yield f"{PurePosixPath(str(path)).name}:{number}", record
+        yield from parse_log(f, PurePosixPath(str(path)).name)
+
+
+def parse_log(lines, name):
+    for number, line in enumerate(lines, 1):
+        try:
+            record = json.loads(line)
+            record["payload"]["hook_event_name"], record["captured_at"]
+        except (ValueError, KeyError, TypeError):
+            continue
+        yield f"{name}:{number}", record
 
 
 def relative(path, repo):

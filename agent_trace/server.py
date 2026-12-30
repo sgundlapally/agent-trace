@@ -4,6 +4,8 @@ import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from .api import route
+
 WEB = Path(__file__).resolve().parent.parent / "web"
 FILES = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
          "/style.css": ("style.css", "text/css")}
@@ -30,20 +32,7 @@ def make_server(store, port=8765, refresh=None, demo=False):
             if path in FILES:
                 name, kind = FILES[path]
                 return self.send(200, (WEB / name).read_bytes(), kind)
-            if path == "/api/runs":
-                if refresh:
-                    refresh()
-                return self.send(200, {"demo": demo, "runs": store.list_runs()})
-            if path == "/api/items":
-                if refresh:
-                    refresh()
-                return self.send(200, {"demo": demo, "items": store.list_items()})
-            for prefix, get in (("/api/runs/", store.get_run), ("/api/items/", store.get_item)):
-                if path.startswith(prefix):
-                    found = get(path[len(prefix):])
-                    if found:
-                        return self.send(200, found)
-            self.send(404, {"error": "not found"})
+            self.send(*route(store, path, demo, refresh))
 
         def log_message(self, *args):
             pass
