@@ -9,6 +9,7 @@ from urllib.request import Request, urlopen
 
 from agent_trace import audit, control, costs, deps, engine, rules, status
 from agent_trace.fleet_store import FleetStore
+from agent_trace.live import load_live
 from agent_trace.seed import DEMO_NOW, load_demo
 from agent_trace.server import make_server
 from agent_trace.store import SQLiteStore
@@ -155,6 +156,22 @@ class DependenciesAndDashboard(unittest.TestCase):
         code, body = control.uat(store, reviewer["id"], "storefront-SHOP-214", {"decision": "approve"})
         self.assertEqual(code, 409)
         self.assertIn("failing", body["error"])
+
+
+class LiveCapture(unittest.TestCase):
+    def test_recorded_run_appears_on_the_live_fleet(self):
+        tmp = tempfile.TemporaryDirectory()
+        store = FleetStore(Path(tmp.name) / "fleet.db")
+        recorded = Path(__file__).resolve().parent.parent / "fixtures" / "recorded-multi-agent.jsonl"
+        load_live(store, [recorded])
+        data = engine.dashboard(store)
+        self.assertFalse(data["demo"])
+        live = data["apps"][0]
+        self.assertEqual(live["id"], "live")
+        self.assertEqual(live["release"]["ticket"], "SHOP-201")
+        self.assertGreaterEqual(len(live["agents"]), 4)
+        self.assertTrue(all(a["cost"] is None for a in live["agents"]))
+        tmp.cleanup()
 
 
 class FleetHttp(unittest.TestCase):

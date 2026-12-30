@@ -10,6 +10,7 @@ from pathlib import Path
 from . import github
 from . import publish
 from .fleet_store import FleetStore
+from .live import load_live
 from .pipeline import sync
 from .seed import load_demo
 from .server import make_server
@@ -142,13 +143,18 @@ def main(argv=None):
     elif args.cmd == "serve":
         lock = threading.Lock()
 
+        fleet = FleetStore(DATA / ("fleet-demo.db" if args.demo else "fleet.db"))
+        if args.demo:
+            load_demo(fleet)
+        else:
+            load_live(fleet, logs)
+
         def refresh():
             with lock:
                 sync(logs, store)
+                if not args.demo:
+                    load_live(fleet, logs)
 
-        fleet = FleetStore(DATA / ("fleet-demo.db" if args.demo else "fleet.db"))
-        if args.demo or not fleet.list_apps():
-            load_demo(fleet)
         server = make_server(store, args.port, refresh, args.demo, fleet)
         print(f"Viewer running at http://127.0.0.1:{args.port}  (Ctrl+C to stop)", flush=True)
         try:

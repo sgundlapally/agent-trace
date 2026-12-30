@@ -489,6 +489,10 @@ async function load() {
   DATA = await api("/api/dashboard");
   SESSION = (await api("/api/session")).session;
   document.getElementById("who").textContent = SESSION ? `${SESSION.name} · ${SESSION.role}` : "Not signed in";
+  const notice = document.querySelector(".notice");
+  if (notice) notice.textContent = DATA.demo
+    ? "Local control plane. Prototype applications use synthetic data. Northwind Pricing is the recorded SHOP-201 run. The public demo is unchanged."
+    : "Live capture from this machine. Open Fleet to watch agents as they run. Cost stays unknown until usage is reported.";
 }
 
 async function render() {

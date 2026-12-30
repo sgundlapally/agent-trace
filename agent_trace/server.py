@@ -41,6 +41,8 @@ def make_server(store, port=8765, refresh=None, demo=False, fleet=None):
                 name, kind = FILES[path]
                 return self.send(200, (WEB / name).read_bytes(), kind)
             if fleet:
+                if refresh:
+                    refresh()
                 found = fleet_api.read(fleet, self.path)
                 if found:
                     if path == "/api/session":
