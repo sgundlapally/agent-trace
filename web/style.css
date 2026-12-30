@@ -13,6 +13,7 @@ body { margin: 0 auto; max-width: 1280px; padding: 0 24px 56px;
   background: radial-gradient(1200px 500px at 10% -10%, rgba(124,92,255,.18), transparent 60%), radial-gradient(900px 400px at 100% 0%, rgba(90,169,255,.12), transparent 60%), var(--bg); }
 header { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; gap: 16px; flex-wrap: wrap; }
 .signin { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.signin[hidden] { display: none; }
 .signin input, .signin select, .filters select { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; color: var(--ink); padding: 6px 8px; font: inherit; }
 .filters { display: flex; gap: 8px; margin: 12px 0; flex-wrap: wrap; }
 table.grid { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }

@@ -274,7 +274,7 @@ function uatPanel(a) {
     panel.append(el("div", { class: "decision" }, el("b", {}, approved ? "Approved for production" : "Sent back to the agents"),
       el("span", { class: "muted" }, `${uat.approver || "Approver"} · ${uat.decidedAt || ""}`),
       uat.comment ? el("q", {}, uat.comment) : null));
-    if (approved && SESSION && SESSION.role === "release_manager") {
+    if (!DATA.readOnly && approved && SESSION && SESSION.role === "release_manager") {
       panel.append(el("div", { class: "actions" },
         el("button", { type: "button", class: "primary", onclick: () => act(() => post(`/api/releases/${a.release.id}/promote`)) }, "Promote to production"),
         el("button", { type: "button", class: "secondary", onclick: () => act(() => post(`/api/releases/${a.release.id}/rollback`)) }, "Roll back production")));
@@ -313,16 +313,16 @@ function uatPanel(a) {
       el("div", {}, el("h3", {}, "1 · Watch the recorded demo"), player),
       el("div", {}, el("h3", {}, "2 · Try it yourself on staging"), sandbox)),
     el("h3", {}, "3 · Acceptance criteria"), criteriaBox, status,
-    el("div", { class: "actions" }, approve,
+    DATA.readOnly ? el("p", { class: "muted small" }, "This public demo cannot record an approval.") : el("div", { class: "actions" }, approve,
       el("button", { type: "button", class: "secondary", onclick: () => act(() => post(`/api/releases/${a.release.id}/uat`, { decision: "reject" })) }, "Send back with findings")),
-    el("p", { class: "muted small" }, SESSION ? "Sign-off is written to the append-only audit log and tied to this release version." : "Sign in to record a decision."));
+    DATA.readOnly ? null : el("p", { class: "muted small" }, SESSION ? "Sign-off is written to the append-only audit log and tied to this release version." : "Sign in to record a decision."));
   refresh();
   return panel;
 }
 
 function controls(a, g) {
   const box = el("div", { class: "actions" });
-  if (!["running", "stuck", "paused"].includes(g.status)) return box;
+  if (DATA.readOnly || !["running", "stuck", "paused"].includes(g.status)) return box;
   const send = (action) => act(() => post(`/api/runs/${g.id}/commands`, { action, id: `${g.id}-${action}-${Date.now()}` }));
   if (g.status === "paused") box.append(el("button", { type: "button", class: "secondary", onclick: () => send("resume") }, "Resume"));
   else box.append(el("button", { type: "button", class: "secondary", onclick: () => send("pause") }, "Pause"));
@@ -437,7 +437,7 @@ async function showAlerts() {
     el("td", {}, a.rule), el("td", {}, a.app_id || "—"),
     el("td", {}, a.detail),
     el("td", {}, a.acknowledged_by ? `Ack ${a.acknowledged_by}` : a.resolved_at ? "Resolved" : "Open"),
-    el("td", {}, !a.acknowledged_by && !a.resolved_at ? el("button", { type: "button", class: "secondary small-btn", onclick: () => act(() => post(`/api/alerts/${encodeURIComponent(a.id)}/ack`)) }, "Acknowledge") : null)));
+    el("td", {}, !DATA.readOnly && !a.acknowledged_by && !a.resolved_at ? el("button", { type: "button", class: "secondary small-btn", onclick: () => act(() => post(`/api/alerts/${encodeURIComponent(a.id)}/ack`)) }, "Acknowledge") : null)));
   app.replaceChildren(el("h1", {}, "Alerts"),
     el("p", { class: "muted" }, "Alerts use the same rules as fleet status, so the dashboard and the alert agree."),
     el("table", { class: "grid" },
@@ -488,11 +488,16 @@ async function act(fn) {
 async function load() {
   DATA = await api("/api/dashboard");
   SESSION = (await api("/api/session")).session;
-  document.getElementById("who").textContent = SESSION ? `${SESSION.name} · ${SESSION.role}` : "Not signed in";
+  const readOnly = Boolean(DATA.readOnly);
+  const form = document.getElementById("signin");
+  if (form) form.hidden = readOnly;
+  document.getElementById("who").textContent = readOnly ? "Read-only" : SESSION ? `${SESSION.name} · ${SESSION.role}` : "Not signed in";
   const notice = document.querySelector(".notice");
-  if (notice) notice.textContent = DATA.demo
-    ? "Local control plane. Prototype applications use synthetic data. Northwind Pricing is the recorded SHOP-201 run. The public demo is unchanged."
-    : "Live capture from this machine. Open Fleet to watch agents as they run. Cost stays unknown until usage is reported.";
+  if (notice) notice.textContent = readOnly
+    ? "Public read-only demo. Fleet status, traces, cost, and audit are visible. Pause, kill, approval, and deploy stay on the local control plane."
+    : DATA.demo
+      ? "Local control plane. Prototype applications use synthetic data. Northwind Pricing is the recorded SHOP-201 run. The public demo is unchanged."
+      : "Live capture from this machine. Open Fleet to watch agents as they run. Cost stays unknown until usage is reported.";
 }
 
 async function render() {

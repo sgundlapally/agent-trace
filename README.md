@@ -2,7 +2,7 @@
 
 Follow a requirement through the AI agents that work on it, from requirements to release. See whether the work succeeded, where it got stuck, and what each agent did.
 
-**Live demo:** [relay.saigundlapally.com](https://relay.saigundlapally.com). The home page is a prototype of a multi-application dashboard built with synthetic data: applications, agent contributions, test and scan evidence, environment promotions, and a human approval gate before production. The real recorded run, in which four agents took one ticket through requirements, build, test, and review, is at [relay.saigundlapally.com/trace.html](https://relay.saigundlapally.com/trace.html).
+**Live demo:** [relay.saigundlapally.com](https://relay.saigundlapally.com). The public site is read-only: fleet status, traces, cost, and audit are visible, and pause, kill, approval, and deploy stay on the local control plane. The recorded run is also at [relay.saigundlapally.com/trace.html](https://relay.saigundlapally.com/trace.html).
 
 ![A-Proof showing work items across lifecycle stages](docs/screenshot.png)
 
@@ -37,7 +37,7 @@ Set `GITHUB_TOKEN` to a read-only token for private repos. Stop recording with `
 
 ## Host a demo on AWS
 
-An optional hosted version uses S3, Lambda, DynamoDB, API Gateway, and CloudFront, defined in Terraform. It has been tested locally and not yet deployed. See [docs/aws.md](docs/aws.md).
+An optional hosted version uses S3, Lambda, DynamoDB, API Gateway, and CloudFront, defined in Terraform. The public site is read-only. See [docs/aws.md](docs/aws.md).
 
 ## How it works
 

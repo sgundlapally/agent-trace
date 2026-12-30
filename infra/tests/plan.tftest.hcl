@@ -22,4 +22,9 @@ run "plan" {
     condition     = toset(flatten(local.functions.api.statements[*].Action)) == toset(["dynamodb:GetItem", "dynamodb:Query"])
     error_message = "The API function must not write."
   }
+
+  assert {
+    condition     = aws_cloudfront_cache_policy.api.parameters_in_cache_key_and_forwarded_to_origin[0].query_strings_config[0].query_string_behavior == "all"
+    error_message = "Fleet and cost filters need query strings."
+  }
 }

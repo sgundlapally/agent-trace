@@ -1,8 +1,8 @@
 # Hosted demo on AWS
 
-An optional public, read-only copy of Relay. The infrastructure is in `infra/main.tf`.
+An optional public, read-only copy of A-Proof. The infrastructure is in `infra/main.tf`.
 
-**Status:** deployed and serving the live demo at [relay.saigundlapally.com](https://relay.saigundlapally.com). The code is also tested against stand-ins for S3 and DynamoDB.
+**Status:** deployed and serving the live demo at [relay.saigundlapally.com](https://relay.saigundlapally.com). The public dashboard shows fleet status, traces, cost, and audit. Pause, kill, approval, and deploy stay off this site. The code is also tested against stand-ins for S3 and DynamoDB.
 
 ```mermaid
 flowchart LR
@@ -22,9 +22,9 @@ flowchart LR
 | --- | --- |
 | `agent_trace/publish.py` | Fills in subagent details, masks secrets and home folder names, then uploads |
 | S3 traces bucket | Private. Holds one trace file, which expires after 90 days |
-| Lambda analyze | Runs the same pipeline as the local app whenever a file arrives |
+| Lambda analyze | Runs the same pipeline as the local app whenever a file arrives, and stores a read-only fleet snapshot |
 | DynamoDB | Holds ready-made answers for each API route (`agent_trace/dynamo_store.py`) |
-| Lambda API | Serves the shared routes in `agent_trace/api.py` with read-only access |
+| Lambda API | Serves the shared routes in `agent_trace/api.py` and the fleet GET routes with read-only access |
 | API Gateway | Accepts only GET requests, limited to 10 per second |
 | CloudFront | Serves the site and API over HTTPS from one address |
 | CloudWatch, AWS Budgets | Keep logs for 14 days and email you about errors and spending |
@@ -79,7 +79,7 @@ Every service here charges by usage, so a lightly visited demo should cost very 
 ## Limits
 
 - Each upload rebuilds everything. A team product would process only new events.
-- One run's stored trace must stay under about 350 KB.
+- One run's stored trace, and the fleet snapshot, must stay under about 350 KB.
 - API answers are cached for 30 seconds and website files for 5 minutes.
 - The API Gateway address can also be called directly. It serves the same public data under the same rate limit.
 - Terraform state is kept on your machine.

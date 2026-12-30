@@ -9,6 +9,7 @@ ready-made:
     <snap>#run      <id>    full run with steps
     <snap>#items    <id>    work item
     <snap>#item     <id>    work item with its run summaries
+    <snap>#fleet    snapshot  read-only fleet answers for the public dashboard
 
 DynamoDB has no cheap way to swap a whole table at once. So a rebuild writes
 a new snapshot first and only then moves the `current` pointer. Readers see
@@ -22,7 +23,7 @@ from dataclasses import asdict
 
 from .store import TraceStore, summarize
 
-KINDS = ("runs", "run", "items", "item")
+KINDS = ("runs", "run", "items", "item", "fleet")
 MAX_BODY = 350_000  # DynamoDB rejects items over 400 KB
 
 
@@ -70,7 +71,7 @@ class DynamoStore(TraceStore):
         return self._get("current", "current") or {"snapshot": None, "previous": None, "demo": False}
 
     # --- TraceStore ---
-    def replace_all(self, runs, items=(), demo=False):
+    def replace_all(self, runs, items=(), demo=False, fleet=None):
         snapshot = uuid.uuid4().hex
         full = {r.id: asdict(r) for r in runs}
         summaries = {k: summarize(v) for k, v in full.items()}
@@ -88,6 +89,8 @@ class DynamoStore(TraceStore):
         for item in {i.id: asdict(i) for i in items}.values():
             add("items", item["id"], item)
             add("item", item["id"], {**item, "runs": [summaries[r] for r in item["run_ids"]]})
+        if fleet:
+            add("fleet", "snapshot", fleet)
 
         old = self.current()
         self._batch(rows)
@@ -121,3 +124,6 @@ class DynamoStore(TraceStore):
 
     def get_item(self, item_id):
         return self._one("item", item_id)
+
+    def get_fleet(self):
+        return self._one("fleet", "snapshot")

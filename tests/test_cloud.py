@@ -113,8 +113,11 @@ class Handlers(unittest.TestCase):
             patch.start()
             self.addCleanup(patch.stop)
 
-    def get(self, path):
-        res = cloud.serve_api({"rawPath": path})
+    def get(self, path, query=""):
+        event = {"rawPath": path}
+        if query:
+            event["rawQueryString"] = query
+        res = cloud.serve_api(event)
         return res["statusCode"], json.loads(res["body"])
 
     def test_upload_then_read(self):
@@ -125,6 +128,21 @@ class Handlers(unittest.TestCase):
         self.assertEqual(self.get(f"/api/runs/{item['run_ids'][0]}")[0], 200)
         self.assertEqual(self.get("/api/runs/missing")[0], 404)
         self.assertEqual(self.get("/api/runs/" + "a" * 5000)[0], 404)
+
+    def test_public_dashboard_is_read_only(self):
+        cloud._clients["s3"] = FakeS3(RECORDED.read_bytes(), demo="false")
+        cloud.analyze_upload({})
+        code, dashboard = self.get("/api/dashboard")
+        self.assertEqual(code, 200)
+        self.assertTrue(dashboard["readOnly"])
+        self.assertEqual(dashboard["apps"][0]["id"], "live")
+        self.assertGreaterEqual(len(dashboard["apps"][0]["agents"]), 1)
+        self.assertEqual(self.get("/api/session")[1], {"session": None, "readOnly": True})
+        self.assertEqual(self.get("/api/costs", "group=agent")[1]["group"], "agent")
+        self.assertEqual(self.get("/api/fleet")[0], 200)
+        self.assertEqual(self.get("/api/alerts")[0], 200)
+        self.assertEqual(self.get("/api/audit")[0], 200)
+        self.assertEqual(self.get("/api/dependencies")[0], 200)
 
     def test_bad_upload_is_rejected(self):
         cloud.analyze_upload({})
