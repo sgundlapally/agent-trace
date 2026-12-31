@@ -9,7 +9,7 @@ const AGENT_STATE = { done: "Done", failed: "Failed", running: "Running", waitin
 const HEALTH = { healthy: "Healthy", degraded: "Degraded", unknown: "Not measured" };
 const UAT = { ready: "Awaiting approval", blocked: "Blocked", approved: "Approved" };
 const ROLE = { requirements: "Requirements", design: "Design", build: "Build", test: "Test",
-  security: "Security", performance: "Performance", review: "Review", unknown: "Unknown" };
+  security: "Security", performance: "Performance", review: "Review", release: "Release", unknown: "Unknown" };
 const KIND = { read: "Read", edit: "Edited", command: "Ran", test: "Tested", other: "Note" };
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -107,7 +107,7 @@ function showHome() {
     const ev = a.release.uat.evidence || [];
     const passed = ev.filter((e) => e.result === "pass").length;
     const bad = a.health !== "healthy";
-    const recorded = a.source === "recorded";
+    const recorded = a.source === "recorded" || a.source === "live" || a.source === "catalog-agent";
     return el("a", { class: `app-card ${a.health}`, href: appLink(a) },
       el("div", { class: "card-head" }, el("div", {}, el("div", { class: "muted" }, a.kind), el("h2", {}, a.name)), chip(a.health, HEALTH[a.health])),
       el("p", { class: "summary" }, a.summary),
@@ -138,7 +138,8 @@ function showHome() {
 function pipeline(a) {
   const ev = a.release.uat.evidence || [];
   const gate = (label, ok) => el("div", { class: `gate ${ok ? "pass" : "fail"}` }, el("i", {}, ok ? "✓" : "✕"), label);
-  const unit = ev.find((e) => e.group === "Unit tests");
+  const catalog = a.source === "catalog-agent";
+  const unit = ev.find((e) => e.group === (catalog ? "Source check" : "Unit tests"));
   const devOk = unit ? unit.result === "pass" : false;
   const stagingOk = ev.length > 0 && ev.every((e) => e.result === "pass" || e.result === "warn");
   const uat = uatState(a);
@@ -148,7 +149,7 @@ function pipeline(a) {
     el("div", { class: `env-state ${e.state}` }, { pass: "Deployed", fail: "Stopped", pending: "Waiting" }[e.state]),
     el("div", { class: "muted" }, e.at), el("div", { class: "muted small" }, e.note));
   return el("div", { class: "pipeline" },
-    node(envs[0]), gate("Unit tests", devOk),
+    node(envs[0]), gate(catalog ? "Source check" : "Unit tests", devOk),
     node(envs[1]), gate(stagingOk ? "All checks" : "Checks failed", stagingOk),
     el("div", { class: `gate human ${uat === "approved" ? "pass" : uat === "ready" ? "pending" : "fail"}` }, el("i", {}, "☺"), "Human approval"),
     node(envs[2]));
@@ -203,6 +204,7 @@ function demoPlayer(a, onWatch) {
 
 function stagingPreview(a, progress, refresh) {
   const spec = a.release.uat.sandbox;
+  if (spec.kind === "catalog") return catalogPreview(a, progress, refresh);
   const state = { signedIn: false, guest: false, address: "", saved: false, ordered: false, failedOnce: false, log: [] };
   const view = el("div", { class: "sandbox-view" });
   const mark = (id, ok) => { progress.tried[id] = ok ? "pass" : "fail"; saveUat(a.id, progress); refresh(); };
@@ -240,6 +242,30 @@ function stagingPreview(a, progress, refresh) {
   draw();
   return el("div", { class: "sandbox" }, el("div", { class: "demo-head" }, el("span", { class: "live" }, "● STAGING"), el("span", {}, "Hands-on preview")), view,
     el("p", { class: "muted small" }, spec.hint));
+}
+
+function catalogPreview(a, progress, refresh) {
+  const spec = a.release.uat.sandbox;
+  const view = el("div", { class: "sandbox-view" });
+  const mark = (id) => { progress.tried[id] = "pass"; saveUat(a.id, progress); refresh(); };
+  const checks = [
+    ["jobs", "I picked a job and saw a shortlist"],
+    ["card", "I opened a card and checked price, context, and source"],
+    ["compare", "I compared two models"],
+    ["checked", "I confirmed the checker passed the published cards"],
+  ];
+  view.replaceChildren(
+    el("div", { class: "demo-url" }, spec.url),
+    el("div", { class: "demo-title" }, "Model Board catalog"),
+    el("div", { class: "actions" },
+      el("a", { class: "secondary", href: `https://${spec.url}`, target: "_blank", rel: "noreferrer" }, "Open the catalog"),
+      ...checks.map(([id, label]) => el("button", {
+        type: "button", class: progress.tried[id] === "pass" ? "secondary" : "primary",
+        onclick: () => mark(id),
+      }, progress.tried[id] === "pass" ? `✓ ${label}` : label))));
+  return el("div", { class: "sandbox" },
+    el("div", { class: "demo-head" }, el("span", { class: "live" }, "● STAGING"), el("span", {}, "Hands-on preview")),
+    view, el("p", { class: "muted small" }, spec.hint));
 }
 
 function criteriaList(a, progress) {
@@ -403,7 +429,7 @@ async function showFleet() {
   const fleet = await api("/api/fleet" + (params.toString() ? "?" + params : ""));
   const filters = el("form", { class: "filters", onsubmit: (e) => e.preventDefault() },
     selectFilter("status", ["", "running", "stuck", "failed", "paused", "killed"], params.get("status")),
-    selectFilter("role", ["", "build", "test", "performance", "security", "requirements", "design", "review"], params.get("role")),
+    selectFilter("role", ["", "build", "test", "performance", "security", "requirements", "design", "review", "release"], params.get("role")),
     selectFilter("app", ["", ...DATA.apps.map((a) => a.id)], params.get("app")));
   filters.addEventListener("change", () => {
     const q = new URLSearchParams([...filters.querySelectorAll("select")].map((s) => [s.name, s.value]).filter(([, v]) => v));
@@ -450,13 +476,15 @@ async function showCosts() {
   const data = await api("/api/costs?group=" + group);
   const tabs = el("div", { class: "actions" }, ...["app", "agent", "run", "release"].map((g) =>
     el("a", { class: "secondary", href: `#costs?group=${g}` }, g)));
-  app.replaceChildren(el("h1", {}, "Cost"),
+  const parts = [el("h1", {}, "Cost"),
     el("p", { class: "muted" }, "Spend uses a dated price table. Runs with no usage data stay unknown."),
     tabs,
     el("table", { class: "grid" },
       el("thead", {}, el("tr", {}, el("th", {}, group), el("th", {}, "Spend"), el("th", {}, "Input tokens"), el("th", {}, "Output tokens"))),
-      el("tbody", {}, ...data.rows.map((r) => el("tr", {}, el("td", {}, r.key), el("td", {}, money(r.cost)), el("td", {}, String(r.input_tokens)), el("td", {}, String(r.output_tokens)))))),
-    el("p", { class: "muted" }, data.unknown_runs.length ? `Unknown cost: ${data.unknown_runs.join(", ")}` : "Every listed run has usage data."));
+      el("tbody", {}, ...data.rows.map((r) => el("tr", {}, el("td", {}, r.key), el("td", {}, money(r.cost)), el("td", {}, String(r.input_tokens)), el("td", {}, String(r.output_tokens))))))];
+  if (!data.rows.length) parts.push(el("p", { class: "muted" }, "No runs to cost yet."));
+  parts.push(el("p", { class: "muted" }, data.unknown_runs.length ? `${data.unknown_runs.length} runs have no usage data, so their spend stays unknown.` : "Every listed run has usage data."));
+  app.replaceChildren(...parts);
 }
 
 async function showAudit() {

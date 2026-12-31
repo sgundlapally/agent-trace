@@ -11,7 +11,7 @@ from agent_trace import capture, cli
 from agent_trace.adapter import adapt, read_log
 from agent_trace.analyze import analyze
 from agent_trace.lifecycle import STAGES, assign_stage
-from agent_trace.linking import find_ticket, link
+from agent_trace.linking import find_ticket, link, readable_title
 from agent_trace.model import Approval, Run, Step
 from agent_trace.pipeline import build, sync
 from agent_trace.rollup import rollup
@@ -83,6 +83,11 @@ class Linking(unittest.TestCase):
     def test_unrelated_runs_stay_apart(self):
         self.assertEqual(len(link([run(1), run(2)])), 2)  # main is shared by everyone
         self.assertEqual(len(link([run(1, "APP-1", "feat"), run(2, "APP-2", "feat")])), 2)
+
+    def test_missing_prompt_still_gets_a_title(self):
+        captured = run(1, prompt=None, steps=[("read", "README.md", "ok")])
+        captured.prompt = None
+        self.assertEqual(readable_title(captured), "Main agent session · 1 step")
 
 
 class Status(unittest.TestCase):

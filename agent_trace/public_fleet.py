@@ -9,6 +9,7 @@ from pathlib import Path
 
 from . import engine
 from .fleet_store import FleetStore
+from .catalog_live import merge_catalog
 from .live import load_live
 
 
@@ -16,6 +17,7 @@ def snapshot_from_log(path):
     with tempfile.TemporaryDirectory() as folder:
         store = FleetStore(Path(folder) / "fleet.db")
         load_live(store, [path])
+        merge_catalog(store, path)
         dashboard = engine.dashboard(store)
         dashboard["readOnly"] = True
         dashboard["demo"] = False

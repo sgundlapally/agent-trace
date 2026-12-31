@@ -37,6 +37,16 @@ def title_of(run):
     return text if len(text) <= 90 else text[:87] + "..."
 
 
+def readable_title(run):
+    title = title_of(run)
+    if title != "Untitled work":
+        return title
+    if run.steps:
+        count = len(run.steps)
+        return f"{run.agent} session · {count} {'step' if count == 1 else 'steps'}"
+    return f"Captured run {run.id[:8]}"
+
+
 def in_order(runs):
     first = runs[0].started_at if runs else None
     return sorted(runs, key=lambda r: seconds_between(first, r.started_at))

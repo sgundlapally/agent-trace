@@ -58,6 +58,14 @@ class AlertsAndCost(unittest.TestCase):
         found, _, _ = rules.alerts_for(run, DEMO_NOW)
         self.assertTrue(any(a["rule"] == "drift_path" for a in found))
 
+    def test_many_path_drifts_make_one_alert(self):
+        run = {"id": "r1", "app_id": "shop", "role": "build", "ended_at": DEMO_NOW,
+               "allowed_paths": ["live-run/"], "edited_paths": ["a.py", "b.py", "c.py"]}
+        found, _, _ = rules.alerts_for(run, DEMO_NOW)
+        drift = [a for a in found if a["rule"] == "drift_path"]
+        self.assertEqual(len(drift), 1)
+        self.assertEqual(drift[0]["id"], "r1:drift_path")
+
     def test_missing_usage_is_unknown(self):
         self.assertEqual(costs.cost_of({"model": "headless"}), (None, None))
 

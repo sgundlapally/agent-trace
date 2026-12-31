@@ -17,6 +17,7 @@ THRESHOLDS = {
     "review": {"stuck_s": 300, "retries": 3},
     "security": {"stuck_s": 300, "retries": 3},
     "performance": {"stuck_s": 900, "retries": 2},
+    "release": {"stuck_s": 180, "retries": 2},
     "unknown": {"stuck_s": 300, "retries": 3},
 }
 

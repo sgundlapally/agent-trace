@@ -9,6 +9,7 @@ from pathlib import Path
 
 from . import github
 from . import publish
+from .catalog_live import merge_catalog
 from .fleet_store import FleetStore
 from .live import load_live
 from .pipeline import sync
@@ -19,7 +20,15 @@ from .store import SQLiteStore
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / ".data"
 EVENTS = DATA / "events.jsonl"
+CATALOG_EVENTS = DATA / "catalog-events.jsonl"
+MODEL_BOARD_EVENTS = Path.home() / "model-board" / ".data" / "events.jsonl"
 APPROVALS = DATA / "approvals.jsonl"
+
+
+def catalog_event_paths():
+    return [path for path in (CATALOG_EVENTS, MODEL_BOARD_EVENTS) if path.exists()]
+
+
 UPLOAD = DATA / "upload" / "traces.jsonl"
 DEMO = ROOT / "fixtures" / "demo.jsonl"
 CAPTURE = Path(__file__).resolve().parent / "capture.py"
@@ -56,7 +65,7 @@ def edit_hooks(repo, install, config_file=".cursor/hooks.json"):
 
 def load(demo):
     store = SQLiteStore(DATA / ("demo.db" if demo else "traces.db"))
-    logs = [DEMO] if demo else [EVENTS, APPROVALS]
+    logs = [DEMO] if demo else [p for p in (EVENTS, APPROVALS, *catalog_event_paths()) if p.exists()]
     return store, sync(logs, store), logs
 
 
@@ -121,7 +130,7 @@ def main(argv=None):
             if args.cmd == "publish":
                 publish.publish(UPLOAD, args.bucket, args.confirm_public)
                 return print("Uploaded. The site updates within about a minute.")
-            logs = [DEMO] if args.demo else args.logs or [p for p in (EVENTS, APPROVALS) if p.exists()]
+            logs = [DEMO] if args.demo else args.logs or [p for p in (EVENTS, APPROVALS, *catalog_event_paths()) if p.exists()]
             runs, items = publish.prepare(logs, UPLOAD, args.demo)
         except (ValueError, OSError) as error:
             sys.exit(str(error))
@@ -148,12 +157,14 @@ def main(argv=None):
             load_demo(fleet)
         else:
             load_live(fleet, logs)
+            merge_catalog(fleet, catalog_event_paths())
 
         def refresh():
             with lock:
                 sync(logs, store)
                 if not args.demo:
                     load_live(fleet, logs)
+                    merge_catalog(fleet, catalog_event_paths())
 
         server = make_server(store, args.port, refresh, args.demo, fleet)
         print(f"Viewer running at http://127.0.0.1:{args.port}  (Ctrl+C to stop)", flush=True)

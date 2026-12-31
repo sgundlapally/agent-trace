@@ -29,7 +29,17 @@ def alerts_for(run, now):
         found.append(_alert(run, "stuck", "critical", reason, now))
     elif status in ("failed", "killed"):
         found.append(_alert(run, "failed", "critical", reason, now))
+    grouped = {}
     for rule, severity, detail in drift_findings(run):
+        current = grouped.get(rule)
+        if not current:
+            grouped[rule] = [severity, [detail]]
+            continue
+        if severity == "critical":
+            current[0] = "critical"
+        current[1].append(detail)
+    for rule, (severity, details) in grouped.items():
+        detail = details[0] if len(details) == 1 else f"{len(details)} findings: " + " ".join(details)
         found.append(_alert(run, rule, severity, detail, now))
     return found, status, reason
 

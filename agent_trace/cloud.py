@@ -10,10 +10,9 @@ import os
 import tempfile
 from pathlib import Path
 
-from .adapter import parse_log
 from .api import route
 from .dynamo_store import DynamoStore
-from .pipeline import build
+from .pipeline import build_lines
 from .public_fleet import read as read_fleet
 from .public_fleet import snapshot_from_log
 
@@ -42,8 +41,9 @@ def analyze_upload(event, context=None):
     if obj["ContentLength"] > MAX_UPLOAD:
         raise ValueError("Trace file is larger than 10 MB.")
     lines = obj["Body"].read().decode("utf-8").split("\n")
-    runs, items = build(parse_log(lines, "traces.jsonl"))
-    if not runs:
+    runs, items = build_lines(lines, "traces.jsonl")
+    catalog = any('"source": "catalog-agent"' in line or '"source":"catalog-agent"' in line for line in lines)
+    if not runs and not catalog:
         raise ValueError("Trace file holds no runs. Keeping the previous data.")
     demo = obj.get("Metadata", {}).get("demo") == "true"
     with tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False) as tmp:

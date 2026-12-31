@@ -43,10 +43,23 @@ def prepare(logs, out, demo=False):
     records = [item for path in logs for item in read_log(path)]
     # Lambda cannot see local transcripts, so fill the gaps here.
     cleaned = [(ref, clean(record)) for ref, record in fill_gaps(records)]
-    runs, items = build(cleaned)
-    if not runs:
+    catalog = []
+    for path in logs:
+        path = Path(path)
+        if not path.exists():
+            continue
+        for line in path.read_text().splitlines():
+            try:
+                event = json.loads(line)
+            except ValueError:
+                continue
+            if event.get("source") == "catalog-agent":
+                catalog.append(clean(event))
+    runs, items = build(cleaned, catalog)
+    if not runs and not catalog:
         raise ValueError("No agent runs found in that log.")
     text = "".join(json.dumps(record) + "\n" for _, record in cleaned)
+    text += "".join(json.dumps(event) + "\n" for event in catalog)
     if len(text.encode()) > MAX_UPLOAD:
         raise ValueError("The prepared file is larger than 10 MB.")
     out = Path(out)

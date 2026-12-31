@@ -71,8 +71,9 @@ def fleet_view(store, app=None, status_filter=None, role=None):
     apps = {a["id"]: a for a in store.list_apps()}
     for run in store.list_runs():
         if run.get("status") not in status.OPEN and run.get("status") not in ("failed", "killed"):
-            # Fleet lists open work and recent failures.
-            if run.get("status") == "done":
+            # Fleet lists open work and recent failures. Catalog agents finish
+            # quickly, so keep their last completed cycle visible.
+            if run.get("status") == "done" and run.get("source") != "catalog-agent":
                 continue
         if app and run.get("app_id") != app:
             continue
@@ -149,21 +150,30 @@ def costs(store, group="app"):
     runs = {r["id"]: r for r in store.list_runs()}
     buckets = {}
     unknown = []
+
+    def key_for(run, row=None):
+        if group == "agent":
+            return (run or {}).get("name") or (row or {}).get("run_id") or "unknown"
+        if group == "run":
+            return (run or {}).get("id") or (row or {}).get("run_id") or "unknown"
+        if group == "release":
+            return (run or {}).get("release_id") or (row or {}).get("release_id") or "unknown"
+        return (run or {}).get("app_id") or (row or {}).get("app_id") or "unknown"
+
     for run in runs.values():
         if run.get("cost") is None:
             unknown.append(run["id"])
+            key = key_for(run)
+            bucket = buckets.setdefault(key, {"key": key, "cost": None, "input_tokens": 0, "output_tokens": 0, "runs": 0})
+            bucket["runs"] += 1
     for row in usage:
-        if group == "agent":
-            key = runs.get(row["run_id"], {}).get("name") or row["run_id"]
-        elif group == "run":
-            key = row["run_id"]
-        elif group == "release":
-            key = row.get("release_id") or "unknown"
-        else:
-            key = row.get("app_id") or "unknown"
+        run = runs.get(row["run_id"], {})
+        key = key_for(run, row)
         bucket = buckets.setdefault(key, {"key": key, "cost": 0.0, "input_tokens": 0, "output_tokens": 0, "runs": 0})
         if row.get("cost") is None:
             continue
+        if bucket["cost"] is None:
+            bucket["cost"] = 0.0
         bucket["cost"] = round(bucket["cost"] + row["cost"], 6)
         bucket["input_tokens"] += row.get("input_tokens") or 0
         bucket["output_tokens"] += row.get("output_tokens") or 0
